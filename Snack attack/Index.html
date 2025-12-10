@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Snack Attack POS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    /* ==== SNACK ATTACK THEME – CHANGE THESE COLORS IF YOU WANT ==== */
+    :root {
+      --red: #d53b2a;      /* main red */
+      --cream: #fff5e8;    /* background */
+      --orange: #f7943d;   /* accent orange */
+      --brown: #4b2a19;    /* text */
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #ffe6d2 0, var(--cream) 40%, #ffe1d0 100%);
+      color: var(--brown);
+    }
+
+    h1,h2,h3,h4 { margin: 0 0 .5rem; }
+
+    button {
+      padding: .5rem .9rem;
+      border-radius: .5rem;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--red); color: #fff; }
+    button.secondary { background: #fff; border: 1px solid var(--red); color: var(--red); }
+    button.small { padding: .25rem .5rem; font-size: .75rem; }
+
+    .hidden { display: none !important; }
+    .small-note { font-size: .75rem; color: #777; margin-top: .5rem; }
+
+    /* CONTAINERS */
+
+    #login-screen, #app-screen {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    #login-card {
+      max-width: 400px;
+      margin: 5vh auto;
+      background: #fff;
+      border-radius: 1rem;
+      padding: 2rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,.15);
+      text-align: center;
+    }
+    #login-card h1 {
+      color: var(--red);
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      text-align: left;
+      font-size: .9rem;
+      margin: .5rem 0 .25rem;
+    }
+    input, select {
+      width: 100%;
+      padding: .5rem .6rem;
+      border-radius: .5rem;
+      border: 1px solid #ddd;
+      font-size: .95rem;
+    }
+
+    /* TOP BAR WITH LOGO */
+
+    #topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .65rem 1rem;
+      background: linear-gradient(135deg, var(--red), var(--orange));
+      color: #fff;
+      border-radius: 0 0 1rem 1rem;
+      margin-bottom: .75rem;
+      box-shadow: 0 4px 18px rgba(0,0,0,.3);
+    }
+
+    #topbar-left {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+    }
+
+    #topbar-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: #fff;
+      padding: 3px;
+      object-fit: contain;
+      box-shadow: 0 0 0 2px rgba(255,255,255,.5);
+    }
+
+    #topbar-brand {
+      font-weight: 800;
+      letter-spacing: .08em;
+      font-size: .95rem;
+    }
+    #topbar-subtitle {
+      font-size: .75rem;
+      opacity: .9;
+    }
+
+    #topbar-user {
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* NAV TABS */
+
+    #nav-tabs {
+      display: flex;
+      gap: .5rem;
+      padding: .5rem 1rem;
+      flex-wrap: wrap;
+    }
+    #nav-tabs button {
+      background: rgba(255,255,255,.9);
+      border-radius: 999px;
+      border: 1px solid var(--red);
+      color: var(--red);
+      font-size: .85rem;
+    }
+    #nav-tabs button.active {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .view { padding: .75rem 1rem 2rem; }
+
+    /* POS LAYOUT */
+
+    .pos-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.4fr);
+      gap: .75rem;
+    }
+    @media (max-width: 900px) {
+      .pos-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 1rem;
+      padding: .75rem;
+      box-shadow: 0 4px 14px rgba(0,0,0,.06);
+    }
+
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-bottom: .75rem;
+    }
+    .category-tabs button {
+      border-radius: 999px;
+      border: 1px solid var(--red);
+      background: #fff;
+      color: var(--red);
+      font-size: .8rem;
+      padding: .3rem .7rem;
+    }
+    .category-tabs button.active {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: .5rem;
+      max-height: 60vh;
+      overflow: auto;
+    }
+    @media (max-width: 600px) {
+      .items-grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      }
+    }
+
+    .item-card {
+      background: var(--cream);
+      border-radius: .9rem;
+      padding: .5rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .item-card:hover {
+      border-color: var(--red);
+      box-shadow: 0 4px 12px rgba(0,0,0,.07);
+    }
+    .item-name {
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    .item-size { font-size: .8rem; color: #777; }
+    .item-price { font-weight: 700; color: var(--red); margin-top: .15rem; }
+
+    .cart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: .5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .85rem;
+    }
+    th, td {
+      padding: .25rem .3rem;
+    }
+    th {
+      text-align: left;
+      border-bottom: 1px solid #eee;
+      font-size: .8rem;
+    }
+    td.qty-cell {
+      white-space: nowrap;
+    }
+
+    .totals {
+      margin-top: .5rem;
+      font-size: .9rem;
+    }
+    .totals div { display: flex; justify-content: space-between; margin-top: .15rem; }
+
+    #receipt-container {
+      background: #fff;
+      margin-top: .75rem;
+      padding: .5rem .75rem;
+      border-radius: .75rem;
+      font-size: .8rem;
+      border: 1px dashed #ccc;
+    }
+    #receipt-title { text-align: center; font-weight: 700; margin-bottom: .25rem; }
+
+    .grid-2 {
+      display: grid;
+      gap: .75rem;
+    }
+    @media (min-width: 900px) {
+      .grid-2 { grid-template-columns: 1.4fr 1fr; }
+    }
+
+    .table-wrapper {
+      max-height: 50vh;
+      overflow: auto;
+    }
+
+    .tag {
+      padding: .1rem .4rem;
+      border-radius: .5rem;
+      font-size: .7rem;
+      background: #eee;
+    }
+
+    /* MOBILE TWEAKS */
+
+    @media (max-width: 600px) {
+      #topbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .4rem;
+      }
+      #topbar-user {
+        justify-content: space-between;
+      }
+      #login-card {
+        margin: 2vh auto;
+        padding: 1.5rem;
+      }
+      .view {
+        padding-inline: .5rem;
+      }
+      #nav-tabs {
+        padding-inline: .5rem;
+      }
+    }
+
+    /* PRINT RECEIPT ONLY */
+
+    @media print {
+      body * { visibility: hidden; }
+      #receipt-container, #receipt-container * {
+        visibility: visible;
+      }
+      #receipt-container {
+        position: absolute;
+        inset: 0;
+        margin: 0 auto;
+        max-width: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="login-screen">
+    <div id="login-card">
+      <h1>SNACK ATTACK POS</h1>
+      <p class="small-note">Login as Admin or Staff to start taking orders.</p>
+      <form id="login-form">
+        <label for="login-email">Email</label>
+        <input id="login-email" type="email" required placeholder="admin@snackattack" />
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" required placeholder="admin123" />
+        <div style="margin-top:1rem;">
+          <button type="submit" class="primary" style="width:100%;">Login</button>
+        </div>
+      </form>
+      <p class="small-note">
+        Default admin: <strong>admin@snackattack / admin123</strong><br/>
+        Default staff: <strong>staff@snackattack / staff123</strong>
+      </p>
+      <p id="login-error" class="small-note" style="color:#d00;"></p>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app-screen" class="hidden">
+    <div id="topbar">
+      <div id="topbar-left">
+        <!-- PUT YOUR REAL LOGO FILE HERE -->
+        <img id="topbar-logo" src="snack-attack-logo.png" alt="Snack Attack logo" />
+        <div>
+          <div id="topbar-brand">SNACK ATTACK</div>
+          <div id="topbar-subtitle">Street Food Ordering & POS</div>
+        </div>
+      </div>
+      <div id="topbar-user">
+        <span id="user-info"></span>
+        <button id="logout-btn" class="secondary small">Logout</button>
+      </div>
+    </div>
+
+    <div id="nav-tabs">
+      <button data-view="pos-view" class="active">POS</button>
+      <button data-view="reports-view">Reports</button>
+      <button data-view="admin-view" id="admin-tab" class="hidden">Admin</button>
+    </div>
+
+    <!-- POS VIEW -->
+    <div id="pos-view" class="view">
+      <div class="pos-layout">
+        <div class="card">
+          <div class="category-tabs" id="category-tabs"></div>
+          <div class="items-grid" id="items-grid"></div>
+        </div>
+        <div class="card">
+          <div class="cart-header">
+            <h3>Current Order</h3>
+            <button id="clear-order-btn" class="secondary small">Clear</button>
+          </div>
+          <div class="table-wrapper" style="max-height:35vh;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Qty</th>
+                  <th style="text-align:right;">Total</th>
+                </tr>
+              </thead>
+              <tbody id="cart-body"></tbody>
+            </table>
+          </div>
+          <div class="totals">
+            <div><span>Subtotal</span><span id="subtotal">₱0.00</span></div>
+            <div><span>Tax</span><span id="tax">₱0.00</span></div>
+            <div><span><strong>Total</strong></span><span id="total"><strong>₱0.00</strong></span></div>
+            <div><span>Change (preview)</span><span id="change-preview">—</span></div>
+          </div>
+          <div style="margin-top:.5rem;">
+            <label for="payment-method">Payment Method</label>
+            <select id="payment-method">
+              <option value="Cash">Cash</option>
+              <option value="GCash">GCash</option>
+              <option value="Maya">Maya</option>
+            </select>
+          </div>
+          <div style="margin-top:.5rem;">
+            <label for="cash-received">Cash Received (amount from customer)</label>
+            <input id="cash-received" type="number" step="0.01" placeholder="e.g. 200" />
+          </div>
+          <div style="margin-top:.75rem; display:flex; gap:.5rem; flex-wrap:wrap;">
+            <button id="place-order-btn" class="primary" style="flex:1;" disabled>Place Order</button>
+            <button id="print-receipt-btn" class="secondary" disabled>Print Receipt</button>
+          </div>
+
+          <!-- RECEIPT -->
+          <div id="receipt-container" class="hidden">
+            <div id="receipt-title">SNACK ATTACK</div>
+            <div style="text-align:center;font-size:.75rem;">Filipino Street Food Cart</div>
+            <hr/>
+            <div id="receipt-meta" style="font-size:.75rem;"></div>
+            <table style="margin-top:.25rem;font-size:.75rem;">
+              <thead>
+              <tr><th>Item</th><th>Qty</th><th style="text-align:right;">Total</th></tr>
+              </thead>
+              <tbody id="receipt-items"></tbody>
+            </table>
+            <hr/>
+            <div style="font-size:.8rem;">
+              <div style="display:flex;justify-content:space-between;">
+                <span>Subtotal</span><span id="receipt-subtotal"></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <span>Tax</span><span id="receipt-tax"></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <strong>Total</strong><strong id="receipt-total"></strong>
+              </div>
+            </div>
+            <p style="text-align:center;margin-top:.4rem;font-size:.75rem;">
+              Payment: <span id="receipt-payment"></span><br/>
+              Cash: <span id="receipt-cash"></span><br/>
+              Change: <span id="receipt-change"></span><br/>
+              Thank you for ordering at Snack Attack!
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS VIEW -->
+    <div id="reports-view" class="view hidden">
+      <h2>Sales Reports</h2>
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end;">
+          <div>
+            <label>From</label>
+            <input type="date" id="report-from" />
+          </div>
+          <div>
+            <label>To</label>
+            <input type="date" id="report-to" />
+          </div>
+          <div>
+            <button id="load-report-btn" class="primary">Load Summary</button>
+          </div>
+          <div>
+            <button id="export-report-btn" class="secondary">Export CSV (Admin)</button>
+          </div>
+        </div>
+        <div id="report-summary" style="margin-top:.75rem;font-size:.9rem;"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div id="admin-view" class="view hidden">
+      <h2>Admin Dashboard</h2>
+      <div class="grid-2">
+        <!-- Menu Management -->
+        <div class="card">
+          <h3>Menu Items</h3>
+          <form id="menu-form">
+            <input type="hidden" id="menu-id" />
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem;">
+              <div>
+                <label>Name</label>
+                <input id="menu-name" required />
+              </div>
+              <div>
+                <label>Category</label>
+                <select id="menu-category" required></select>
+              </div>
+              <div>
+                <label>Size (optional)</label>
+                <input id="menu-size" placeholder="e.g. 8oz, Regular" />
+              </div>
+              <div>
+                <label>Price</label>
+                <input id="menu-price" type="number" step="0.01" required />
+              </div>
+              <div>
+                <label>Active</label>
+                <select id="menu-active">
+                  <option value="1">Yes</option>
+                  <option value="0">No</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:.5rem;display:flex;gap:.5rem;">
+              <button class="primary" type="submit" style="flex:1;" id="menu-save-btn">Save Item</button>
+              <button class="secondary" type="button" id="menu-reset-btn">Reset</button>
+            </div>
+          </form>
+          <div class="table-wrapper" style="margin-top:.75rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Cat</th>
+                  <th>Size</th>
+                  <th>Price</th>
+                  <th>Active</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="menu-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- User Management -->
+        <div class="card">
+          <h3>Users</h3>
+          <form id="user-form">
+            <input type="hidden" id="user-id" />
+            <label>Name</label>
+            <input id="user-name" required />
+            <label>Email</label>
+            <input id="user-email" type="email" required />
+            <label>Password (leave blank to keep)</label>
+            <input id="user-password" type="password" />
+            <label>Role</label>
+            <select id="user-role">
+              <option value="staff">Staff</option>
+              <option value="admin">Admin</option>
+            </select>
+            <label>Active</label>
+            <select id="user-active">
+              <option value="1">Yes</option>
+              <option value="0">No</option>
+            </select>
+            <div style="margin-top:.5rem;display:flex;gap:.5rem;">
+              <button class="primary" type="submit" style="flex:1;">Save User</button>
+              <button class="secondary" type="button" id="user-reset-btn">Reset</button>
+            </div>
+          </form>
+          <div class="table-wrapper" style="margin-top:.75rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Active</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="user-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <h3>Backup & Restore (Local Storage)</h3>
+        <p class="small-note">
+          Download a JSON backup of all data (users, menu, orders), or restore from a backup file.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;">
+          <button id="backup-btn" class="secondary">Download Backup JSON</button>
+          <input type="file" id="backup-file" accept="application/json" />
+          <button id="restore-btn" class="primary small">Restore from File</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'SnackAttackPOS_v1';
+    const CURRENT_USER_KEY = 'SnackAttackPOS_CurrentUserId';
+
+    let data = loadData();
+    let currentUser = null;
+
+    const state = {
+      categories: [],
+      items: [],
+      activeCategoryId: null,
+      cart: [],
+      lastOrder: null,
+      currentTotal: 0
+    };
+
+    function createDefaultData() {
+      const categories = [
+        { id: 1, name: 'Sandwiches & Burgers', sortOrder: 1, active: true },
+        { id: 2, name: 'Drinks & Floats', sortOrder: 2, active: true },
+        { id: 3, name: 'Snacks', sortOrder: 3, active: true }
+      ];
+      const menuItems = [
+        { id: 1,  name: 'Hotdog Sandwich',        categoryId: 1, size: null,     price: 29, active: true },
+        { id: 2,  name: 'Hotdog Overload Cheese', categoryId: 1, size: null,     price: 39, active: true },
+        { id: 3,  name: 'Cheesy Egg Sandwich',    categoryId: 1, size: null,     price: 30, active: true },
+        { id: 4,  name: 'Double Cheese Burger',   categoryId: 1, size: null,     price: 30, active: true },
+        { id: 5,  name: 'Beef Burger',            categoryId: 1, size: null,     price: 25, active: true },
+        { id: 6,  name: 'Cheesy Egg Burger',      categoryId: 1, size: null,     price: 45, active: true },
+        { id: 7,  name: 'Hamburger',              categoryId: 1, size: null,     price: 30, active: true },
+        { id: 8,  name: 'Ham & Egg Sandwich',     categoryId: 1, size: null,     price: 35, active: true },
+        { id: 9,  name: 'Chicken Sandwich',       categoryId: 1, size: null,     price: 40, active: true },
+
+        { id: 10, name: 'Chuckie Float',          categoryId: 2, size: '8oz',    price: 35, active: true },
+        { id: 11, name: 'Chuckie Float',          categoryId: 2, size: '12oz',   price: 45, active: true },
+        { id: 12, name: 'Chuckie Float',          categoryId: 2, size: '16oz',   price: 55, active: true },
+        { id: 13, name: 'Chuckie Float',          categoryId: 2, size: '22oz',   price: 65, active: true },
+
+        { id: 14, name: 'Coke Float',             categoryId: 2, size: '8oz',    price: 25, active: true },
+        { id: 15, name: 'Coke Float',             categoryId: 2, size: '12oz',   price: 35, active: true },
+        { id: 16, name: 'Coke Float',             categoryId: 2, size: '16oz',   price: 45, active: true },
+        { id: 17, name: 'Coke Float',             categoryId: 2, size: '22oz',   price: 65, active: true },
+
+        { id: 18, name: 'Fruity Soda',            categoryId: 2, size: '8oz',    price: 20, active: true },
+        { id: 19, name: 'Fruity Soda',            categoryId: 2, size: '12oz',   price: 30, active: true },
+        { id: 20, name: 'Fruity Soda',            categoryId: 2, size: '16oz',   price: 40, active: true },
+        { id: 21, name: 'Fruity Soda',            categoryId: 2, size: '22oz',   price: 50, active: true },
+
+        { id: 22, name: 'Dutchmill Float',        categoryId: 2, size: 'Regular',price: 40, active: true },
+
+        { id: 23, name: 'Tofu Square',            categoryId: 3, size: null,     price: 60, active: true },
+        { id: 24, name: 'Fries',                  categoryId: 3, size: 'Small',  price: 20, active: true },
+        { id: 25, name: 'Fries',                  categoryId: 3, size: 'Medium', price: 30, active: true },
+        { id: 26, name: 'Fries',                  categoryId: 3, size: 'Large',  price: 50, active: true },
+        { id: 27, name: 'Cheese Sticks (5 pcs)',  categoryId: 3, size: null,     price: 30, active: true }
+      ];
+      const users = [
+        { id: 1, name: 'Admin', email: 'admin@snackattack', password: 'admin123', role: 'admin', active: true },
+        { id: 2, name: 'Staff', email: 'staff@snackattack', password: 'staff123', role: 'staff', active: true }
+      ];
+      return {
+        users,
+        categories,
+        menuItems,
+        orders: [],
+        nextIds: {
+          user: 3,
+          category: 4,
+          menuItem: 28,
+          order: 1
+        }
+      };
+    }
+
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultData();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.nextIds) {
+          parsed.nextIds = {
+            user: (parsed.users?.length || 0) + 1,
+            category: (parsed.categories?.length || 0) + 1,
+            menuItem: (parsed.menuItems?.length || 0) + 1,
+            order: (parsed.orders?.length || 0) + 1
+          };
+        }
+        if (!Array.isArray(parsed.orders)) parsed.orders = [];
+        return parsed;
+      } catch (e) {
+        console.warn('Failed to parse stored data, using defaults', e);
+        return createDefaultData();
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    // DOM REFERENCES
+    const loginScreen = document.getElementById('login-screen');
+    const appScreen = document.getElementById('app-screen');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const userInfo = document.getElementById('user-info');
+    const logoutBtn = document.getElementById('logout-btn');
+    const navTabs = document.querySelectorAll('#nav-tabs button');
+    const adminTab = document.getElementById('admin-tab');
+
+    const categoryTabsEl = document.getElementById('category-tabs');
+    const itemsGridEl = document.getElementById('items-grid');
+    const cartBodyEl = document.getElementById('cart-body');
+    const subtotalEl = document.getElementById('subtotal');
+    const taxEl = document.getElementById('tax');
+    const totalEl = document.getElementById('total');
+    const changePreviewEl = document.getElementById('change-preview');
+    const paymentMethodEl = document.getElementById('payment-method');
+    const cashReceivedEl = document.getElementById('cash-received');
+    const placeOrderBtn = document.getElementById('place-order-btn');
+    const clearOrderBtn = document.getElementById('clear-order-btn');
+    const printReceiptBtn = document.getElementById('print-receipt-btn');
+    const receiptContainer = document.getElementById('receipt-container');
+
+    const reportFromEl = document.getElementById('report-from');
+    const reportToEl = document.getElementById('report-to');
+    const reportSummaryEl = document.getElementById('report-summary');
+    const loadReportBtn = document.getElementById('load-report-btn');
+    const exportReportBtn = document.getElementById('export-report-btn');
+
+    const menuForm = document.getElementById('menu-form');
+    const menuIdInput = document.getElementById('menu-id');
+    const menuNameInput = document.getElementById('menu-name');
+    const menuCategorySelect = document.getElementById('menu-category');
+    const menuSizeInput = document.getElementById('menu-size');
+    const menuPriceInput = document.getElementById('menu-price');
+    const menuActiveSelect = document.getElementById('menu-active');
+    const menuSaveBtn = document.getElementById('menu-save-btn');
+    const menuResetBtn = document.getElementById('menu-reset-btn');
+    const menuTableBody = document.getElementById('menu-table-body');
+
+    const userForm = document.getElementById('user-form');
+    const userIdInput = document.getElementById('user-id');
+    const userNameInput = document.getElementById('user-name');
+    const userEmailInput = document.getElementById('user-email');
+    const userPasswordInput = document.getElementById('user-password');
+    const userRoleSelect = document.getElementById('user-role');
+    const userActiveSelect = document.getElementById('user-active');
+    const userResetBtn = document.getElementById('user-reset-btn');
+    const userTableBody = document.getElementById('user-table-body');
+
+    const backupBtn = document.getElementById('backup-btn');
+    const backupFileInput = document.getElementById('backup-file');
+    const restoreBtn = document.getElementById('restore-btn');
+
+    const receiptMetaEl = document.getElementById('receipt-meta');
+    const receiptItemsBody = document.getElementById('receipt-items');
+    const receiptSubtotalEl = document.getElementById('receipt-subtotal');
+    const receiptTaxEl = document.getElementById('receipt-tax');
+    const receiptTotalEl = document.getElementById('receipt-total');
+    const receiptPaymentEl = document.getElementById('receipt-payment');
+    const receiptCashEl = document.getElementById('receipt-cash');
+    const receiptChangeEl = document.getElementById('receipt-change');
+
+    // HELPERS
+    function formatMoney(num) {
+      return '₱' + Number(num || 0).toFixed(2);
+    }
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[s]));
+    }
+    function formatDateTime(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return iso;
+      return d.toLocaleString();
+    }
+    function todayStr() {
+      return new Date().toISOString().slice(0,10);
+    }
+
+    // AUTH / NAVIGATION
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loginError.textContent = '';
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      if (!email || !password) {
+        loginError.textContent = 'Email and password are required.';
+        return;
+      }
+      const user = data.users.find(u => u.email === email && u.password === password && u.active);
+      if (!user) {
+        loginError.textContent = 'Invalid credentials or inactive user.';
+        return;
+      }
+      currentUser = user;
+      localStorage.setItem(CURRENT_USER_KEY, String(user.id));
+      loginForm.reset();
+      showApp();
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      localStorage.removeItem(CURRENT_USER_KEY);
+      currentUser = null;
+      state.cart = [];
+      state.lastOrder = null;
+      showLogin();
+    });
+
+    navTabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        navTabs.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const viewId = btn.dataset.view;
+        document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+        document.getElementById(viewId).classList.remove('hidden');
+        if (viewId === 'admin-view' && currentUser && currentUser.role === 'admin') {
+          loadAdminData();
+        }
+      });
+    });
+
+    function showLogin() {
+      loginScreen.classList.remove('hidden');
+      appScreen.classList.add('hidden');
+    }
+
+    function showApp() {
+      loginScreen.classList.add('hidden');
+      appScreen.classList.remove('hidden');
+      userInfo.textContent = `${currentUser.name} (${currentUser.role})`;
+      if (currentUser.role === 'admin') adminTab.classList.remove('hidden');
+      else adminTab.classList.add('hidden');
+
+      navTabs.forEach(b => {
+        b.classList.remove('active');
+        if (b.dataset.view === 'pos-view') b.classList.add('active');
+      });
+      document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+      document.getElementById('pos-view').classList.remove('hidden');
+
+      loadMenuForPos();
+      setDefaultReportDates();
+      renderReportSummary();
+      if (currentUser.role === 'admin') loadAdminData();
+    }
+
+    function attemptAutoLogin() {
+      const idStr = localStorage.getItem(CURRENT_USER_KEY);
+      if (!idStr) {
+        showLogin();
+        return;
+      }
+      const user = data.users.find(u => u.id === Number(idStr) && u.active);
+      if (user) {
+        currentUser = user;
+        showApp();
+      } else {
+        showLogin();
+      }
+    }
+
+    // POS / MENU
+    function loadMenuForPos() {
+      state.cart = [];
+      state.currentTotal = 0;
+      cashReceivedEl.value = '';
+      changePreviewEl.textContent = '—';
+      updateCartUI();
+      receiptContainer.classList.add('hidden');
+      printReceiptBtn.disabled = true;
+
+      state.categories = data.categories.filter(c => c.active)
+        .sort((a,b) => a.sortOrder - b.sortOrder);
+      state.items = data.menuItems.filter(i => i.active !== false);
+
+      state.activeCategoryId = state.categories.length ? state.categories[0].id : null;
+      renderCategoryTabs();
+      renderItemsGrid();
+    }
+
+    function renderCategoryTabs() {
+      categoryTabsEl.innerHTML = '';
+      if (!state.categories.length) {
+        categoryTabsEl.innerHTML = '<p>No categories defined.</p>';
+        return;
+      }
+      state.categories.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.textContent = cat.name;
+        if (cat.id === state.activeCategoryId) btn.classList.add('active');
+        btn.addEventListener('click', () => {
+          state.activeCategoryId = cat.id;
+          renderCategoryTabs();
+          renderItemsGrid();
+        });
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function renderItemsGrid() {
+      itemsGridEl.innerHTML = '';
+      if (!state.activeCategoryId) {
+        itemsGridEl.innerHTML = '<p>No items.</p>';
+        return;
+      }
+      const items = state.items.filter(i => i.categoryId === state.activeCategoryId && i.active !== false);
+      if (!items.length) {
+        itemsGridEl.innerHTML = '<p>No items in this category.</p>';
+        return;
+      }
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.innerHTML = `
+          <div class="item-name">${escapeHtml(item.name)}</div>
+          ${item.size ? `<div class="item-size">${escapeHtml(item.size)}</div>` : ''}
+          <div class="item-price">${formatMoney(item.price)}</div>
+        `;
+        card.addEventListener('click', () => addItemToCart(item.id));
+        itemsGridEl.appendChild(card);
+      });
+    }
+
+    function addItemToCart(menuItemId) {
+      const item = data.menuItems.find(m => m.id === menuItemId && m.active !== false);
+      if (!item) return;
+      const label = item.size ? `${item.name} (${item.size})` : item.name;
+      let line = state.cart.find(l => l.menuItemId === menuItemId);
+      if (!line) {
+        line = { menuItemId, label, price: item.price, qty: 0 };
+        state.cart.push(line);
+      }
+      line.qty += 1;
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      cartBodyEl.innerHTML = '';
+      let subtotal = 0;
+      state.cart.forEach(line => {
+        const lineTotal = line.price * line.qty;
+        subtotal += lineTotal;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(line.label)}</td>
+          <td class="qty-cell">
+            <button class="small secondary cart-minus" data-id="${line.menuItemId}">-</button>
+            <span style="margin:0 .25rem;">${line.qty}</span>
+            <button class="small secondary cart-plus" data-id="${line.menuItemId}">+</button>
+          </td>
+          <td style="text-align:right;">${formatMoney(lineTotal)}</td>
+        `;
+        cartBodyEl.appendChild(tr);
+      });
+      const tax = 0;
+      const total = subtotal + tax;
+      subtotalEl.textContent = formatMoney(subtotal);
+      taxEl.textContent = formatMoney(tax);
+      totalEl.textContent = formatMoney(total);
+      state.currentTotal = total;
+      placeOrderBtn.disabled = state.cart.length === 0;
+      updateChangePreview();
+    }
+
+    cartBodyEl.addEventListener('click', (e) => {
+      const id = Number(e.target.dataset.id);
+      if (!id) return;
+      if (e.target.classList.contains('cart-plus')) changeCartQty(id, 1);
+      if (e.target.classList.contains('cart-minus')) changeCartQty(id, -1);
+    });
+
+    function changeCartQty(menuItemId, delta) {
+      const line = state.cart.find(l => l.menuItemId === menuItemId);
+      if (!line) return;
+      line.qty += delta;
+      if (line.qty <= 0) {
+        state.cart = state.cart.filter(l => l.menuItemId !== menuItemId);
+      }
+      updateCartUI();
+    }
+
+    clearOrderBtn.addEventListener('click', () => {
+      if (state.cart.length === 0) return;
+      if (!confirm('Clear current order?')) return;
+      state.cart = [];
+      state.currentTotal = 0;
+      cashReceivedEl.value = '';
+      changePreviewEl.textContent = '—';
+      updateCartUI();
+      receiptContainer.classList.add('hidden');
+      printReceiptBtn.disabled = true;
+      state.lastOrder = null;
+    });
+
+    paymentMethodEl.addEventListener('change', updateChangePreview);
+    cashReceivedEl.addEventListener('input', updateChangePreview);
+
+    function updateChangePreview() {
+      const total = state.currentTotal || 0;
+      const val = Number(cashReceivedEl.value || 0);
+      if (!cashReceivedEl.value) {
+        changePreviewEl.textContent = '—';
+        return;
+      }
+      const diff = val - total;
+      changePreviewEl.textContent = diff >= 0 ? formatMoney(diff) : '—';
+    }
+
+    placeOrderBtn.addEventListener('click', placeOrder);
+    printReceiptBtn.addEventListener('click', () => window.print());
+
+    function placeOrder() {
+      if (!state.cart.length) return;
+      const paymentMethod = paymentMethodEl.value || 'Cash';
+
+      let subtotal = 0;
+      const items = state.cart.map(line => {
+        const menuItem = data.menuItems.find(m => m.id === line.menuItemId);
+        const category = data.categories.find(c => c.id === (menuItem ? menuItem.categoryId : null));
+        const lineTotal = line.price * line.qty;
+        subtotal += lineTotal;
+        return {
+          menuItemId: menuItem ? menuItem.id : null,
+          itemName: line.label,
+          categoryName: category ? category.name : '',
+          size: menuItem ? menuItem.size : null,
+          qty: line.qty,
+          unitPrice: line.price,
+          lineTotal: lineTotal
+        };
+      });
+
+      const tax = 0;
+      const discount = 0;
+      const total = subtotal + tax - discount;
+
+      const cashVal = Number(cashReceivedEl.value || 0);
+      let cashReceived = isNaN(cashVal) || !cashReceivedEl.value ? null : cashVal;
+      let change = null;
+      if (cashReceived !== null) {
+        change = cashReceived - total;
+        if (change < 0) {
+          if (!confirm('Cash received is less than total. Continue anyway?')) {
+            return;
+          }
+          change = null;
+        }
+      } else if (paymentMethod === 'Cash') {
+        if (!confirm('Cash received not entered. Continue anyway?')) {
+          return;
+        }
+      }
+
+      const now = new Date();
+      const createdAt = now.toISOString();
+      const orderNumber = 'SA-' + createdAt.replace(/[-:.TZ]/g,'').slice(0,14);
+
+      const order = {
+        id: data.nextIds.order++,
+        orderNumber,
+        createdAt,
+        paymentMethod,
+        subtotal,
+        tax,
+        discount,
+        total,
+        cashReceived,
+        change,
+        userId: currentUser ? currentUser.id : null,
+        items
+      };
+      data.orders.push(order);
+      saveData();
+
+      state.lastOrder = order;
+      state.cart = [];
+      state.currentTotal = 0;
+      updateCartUI();
+      cashReceivedEl.value = '';
+      changePreviewEl.textContent = '—';
+      renderReceipt(order);
+      alert('Order placed!');
+    }
+
+    function renderReceipt(order) {
+      receiptMetaEl.innerHTML = `
+        Order: <strong>${escapeHtml(order.orderNumber)}</strong><br/>
+        Date: ${formatDateTime(order.createdAt)}<br/>
+        Staff: ${currentUser ? escapeHtml(currentUser.name + ' (' + currentUser.role + ')') : 'N/A'}
+      `;
+      receiptItemsBody.innerHTML = '';
+      (order.items || []).forEach(it => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(it.itemName)}</td>
+          <td>${it.qty}</td>
+          <td style="text-align:right;">${formatMoney(it.lineTotal)}</td>
+        `;
+        receiptItemsBody.appendChild(tr);
+      });
+      receiptSubtotalEl.textContent = formatMoney(order.subtotal);
+      receiptTaxEl.textContent = formatMoney(order.tax);
+      receiptTotalEl.textContent = formatMoney(order.total);
+      receiptPaymentEl.textContent = escapeHtml(order.paymentMethod || '');
+      receiptCashEl.textContent = order.cashReceived != null ? formatMoney(order.cashReceived) : 'N/A';
+      receiptChangeEl.textContent = order.change != null ? formatMoney(order.change) : 'N/A';
+      receiptContainer.classList.remove('hidden');
+      printReceiptBtn.disabled = false;
+    }
+
+    // REPORTS
+    function setDefaultReportDates() {
+      const t = todayStr();
+      reportFromEl.value = t;
+      reportToEl.value = t;
+    }
+
+    function filterOrdersByDate(from, to) {
+      let fromStr = from || null;
+      let toStr = to || fromStr;
+      if (!fromStr && !toStr) return data.orders.slice();
+      return data.orders.filter(o => {
+        const d = (o.createdAt || '').slice(0,10);
+        if (!fromStr) fromStr = d;
+        if (!toStr) toStr = d;
+        return d >= fromStr && d <= toStr;
+      });
+    }
+
+    function renderReportSummary() {
+      const from = reportFromEl.value || null;
+      const to = reportToEl.value || null;
+      const orders = filterOrdersByDate(from, to);
+      if (!orders.length) {
+        reportSummaryEl.innerHTML = '<p>No orders in this range.</p>';
+        return;
+      }
+      const totalOrders = orders.length;
+      const totalSales = orders.reduce((s,o) => s + (o.total || 0), 0);
+
+      const catTotals = {};
+      const itemTotals = {};
+      orders.forEach(o => {
+        (o.items || []).forEach(it => {
+          const cName = it.categoryName || 'Uncategorized';
+          if (!catTotals[cName]) catTotals[cName] = { name: cName, total: 0 };
+          catTotals[cName].total += it.lineTotal || 0;
+          if (!itemTotals[it.itemName]) itemTotals[it.itemName] = { name: it.itemName, qty: 0, total: 0 };
+          itemTotals[it.itemName].qty += it.qty || 0;
+          itemTotals[it.itemName].total += it.lineTotal || 0;
+        });
+      });
+
+      const catRows = Object.values(catTotals).sort((a,b) => b.total - a.total);
+      const itemRows = Object.values(itemTotals).sort((a,b) => b.qty - a.qty).slice(0,5);
+
+      let html = '';
+      html += `<p><strong>Total Orders:</strong> ${totalOrders}<br/>
+               <strong>Total Sales:</strong> ${formatMoney(totalSales)}</p>`;
+      html += '<h4>By Category</h4><ul>';
+      catRows.forEach(c => {
+        html += `<li>${escapeHtml(c.name)} – ${formatMoney(c.total)}</li>`;
+      });
+      html += '</ul><h4>Top Items</h4><ol>';
+      itemRows.forEach(it => {
+        html += `<li>${escapeHtml(it.name)} – ${it.qty} sold (${formatMoney(it.total)})</li>`;
+      });
+      html += '</ol>';
+      reportSummaryEl.innerHTML = html;
+    }
+
+    loadReportBtn.addEventListener('click', renderReportSummary);
+
+    exportReportBtn.addEventListener('click', () => {
+      if (!currentUser || currentUser.role !== 'admin') {
+        alert('Only admin can export CSV.');
+        return;
+      }
+      const from = reportFromEl.value || null;
+      const to = reportToEl.value || null;
+      const orders = filterOrdersByDate(from, to);
+      if (!orders.length) {
+        alert('No orders in this range.');
+        return;
+      }
+      exportCsv(orders);
+    });
+
+    function exportCsv(orders) {
+      const rows = [['Date','OrderNumber','ItemName','Category','Quantity','UnitPrice','LineTotal','PaymentMethod','Staff','CashReceived','Change']];
+      orders.forEach(o => {
+        const date = (o.createdAt || '').slice(0,10);
+        const staff = (data.users.find(u => u.id === o.userId) || {}).name || '';
+        (o.items || []).forEach(it => {
+          rows.push([
+            date,
+            o.orderNumber,
+            it.itemName,
+            it.categoryName,
+            it.qty,
+            Number(it.unitPrice || 0).toFixed(2),
+            Number(it.lineTotal || 0).toFixed(2),
+            o.paymentMethod,
+            staff,
+            o.cashReceived != null ? Number(o.cashReceived).toFixed(2) : '',
+            o.change != null ? Number(o.change).toFixed(2) : ''
+          ]);
+        });
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'snack-attack-report.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ADMIN
+    function loadAdminData() {
+      renderAdminCategorySelect();
+      renderAdminMenuTable();
+      renderAdminUsersTable();
+    }
+
+    function renderAdminCategorySelect() {
+      menuCategorySelect.innerHTML = '';
+      data.categories.forEach(cat => {
+        if (!cat.active) return;
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.textContent = cat.name;
+        menuCategorySelect.appendChild(opt);
+      });
+    }
+
+    function renderAdminMenuTable() {
+      menuTableBody.innerHTML = '';
+      const items = data.menuItems.slice().sort((a,b) => {
+        const ca = data.categories.find(c => c.id === a.categoryId);
+        const cb = data.categories.find(c => c.id === b.categoryId);
+        const sa = (ca?.sortOrder || 0) - (cb?.sortOrder || 0);
+        if (sa !== 0) return sa;
+        if (a.name !== b.name) return a.name.localeCompare(b.name);
+        return (a.size || '').localeCompare(b.size || '');
+      });
+      items.forEach(item => {
+        const cat = data.categories.find(c => c.id === item.categoryId);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(item.name)}</td>
+          <td>${cat ? escapeHtml(cat.name) : ''}</td>
+          <td>${item.size ? escapeHtml(item.size) : ''}</td>
+          <td>${formatMoney(item.price)}</td>
+          <td>${item.active !== false ? '<span class="tag">Active</span>' : '<span class="tag">Off</span>'}</td>
+          <td><button class="small secondary edit-menu-btn" data-id="${item.id}">Edit</button></td>
+        `;
+        menuTableBody.appendChild(tr);
+      });
+    }
+
+    menuTableBody.addEventListener('click', (e) => {
+      if (e.target.classList.contains('edit-menu-btn')) {
+        const id = Number(e.target.dataset.id);
+        loadMenuItemToForm(id);
+      }
+    });
+
+    function loadMenuItemToForm(id) {
+      const item = data.menuItems.find(m => m.id === id);
+      if (!item) return;
+      menuIdInput.value = item.id;
+      menuNameInput.value = item.name;
+      menuCategorySelect.value = item.categoryId;
+      menuSizeInput.value = item.size || '';
+      menuPriceInput.value = item.price;
+      menuActiveSelect.value = item.active !== false ? '1' : '0';
+      menuSaveBtn.textContent = 'Update Item';
+    }
+
+    function resetMenuForm() {
+      menuForm.reset();
+      menuIdInput.value = '';
+      menuActiveSelect.value = '1';
+      menuSaveBtn.textContent = 'Save Item';
+    }
+
+    menuResetBtn.addEventListener('click', resetMenuForm);
+
+    menuForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idVal = menuIdInput.value;
+      const name = menuNameInput.value.trim();
+      const categoryId = Number(menuCategorySelect.value);
+      const size = menuSizeInput.value.trim() || null;
+      const price = Number(menuPriceInput.value || 0);
+      const active = menuActiveSelect.value === '1';
+
+      if (!name || !categoryId || !price) {
+        alert('Name, category, and price are required.');
+        return;
+      }
+      if (idVal) {
+        const item = data.menuItems.find(m => m.id === Number(idVal));
+        if (!item) return;
+        item.name = name;
+        item.categoryId = categoryId;
+        item.size = size;
+        item.price = price;
+        item.active = active;
+      } else {
+        const newItem = {
+          id: data.nextIds.menuItem++,
+          name,
+          categoryId,
+          size,
+          price,
+          active
+        };
+        data.menuItems.push(newItem);
+      }
+      saveData();
+      resetMenuForm();
+      renderAdminMenuTable();
+      loadMenuForPos();
+    });
+
+    function renderAdminUsersTable() {
+      userTableBody.innerHTML = '';
+      const users = data.users.slice().sort((a,b) => a.id - b.id);
+      users.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(u.name)}</td>
+          <td>${escapeHtml(u.role)}</td>
+          <td>${u.active ? '<span class="tag">Active</span>' : '<span class="tag">Off</span>'}</td>
+          <td><button class="small secondary edit-user-btn" data-id="${u.id}">Edit</button></td>
+        `;
+        userTableBody.appendChild(tr);
+      });
+    }
+
+    userTableBody.addEventListener('click', (e) => {
+      if (e.target.classList.contains('edit-user-btn')) {
+        const id = Number(e.target.dataset.id);
+        loadUserToForm(id);
+      }
+    });
+
+    function loadUserToForm(id) {
+      const u = data.users.find(x => x.id === id);
+      if (!u) return;
+      userIdInput.value = u.id;
+      userNameInput.value = u.name;
+      userEmailInput.value = u.email;
+      userPasswordInput.value = '';
+      userRoleSelect.value = u.role;
+      userActiveSelect.value = u.active ? '1' : '0';
+    }
+
+    function resetUserForm() {
+      userForm.reset();
+      userIdInput.value = '';
+      userRoleSelect.value = 'staff';
+      userActiveSelect.value = '1';
+    }
+
+    userResetBtn.addEventListener('click', resetUserForm);
+
+    userForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idVal = userIdInput.value;
+      const name = userNameInput.value.trim();
+      const email = userEmailInput.value.trim();
+      const password = userPasswordInput.value;
+      const role = userRoleSelect.value;
+      const active = userActiveSelect.value === '1';
+
+      if (!name || !email) {
+        alert('Name and email are required.');
+        return;
+      }
+
+      if (idVal) {
+        const u = data.users.find(x => x.id === Number(idVal));
+        if (!u) return;
+        u.name = name;
+        u.email = email;
+        if (password) u.password = password;
+        u.role = role;
+        u.active = active;
+      } else {
+        if (!password) {
+          alert('Password required for new user.');
+          return;
+        }
+        const newUser = {
+          id: data.nextIds.user++,
+          name,
+          email,
+          password,
+          role,
+          active
+        };
+        data.users.push(newUser);
+      }
+      saveData();
+      resetUserForm();
+      renderAdminUsersTable();
+    });
+
+    // BACKUP / RESTORE
+    backupBtn.addEventListener('click', () => {
+      const json = JSON.stringify(data, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'snack-attack-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    restoreBtn.addEventListener('click', () => {
+      const file = backupFileInput.files[0];
+      if (!file) {
+        alert('Choose a backup JSON file first.');
+        return;
+      }
+      if (!confirm('This will overwrite all current data. Continue?')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.users || !imported.menuItems || !imported.categories) {
+            alert('Invalid backup file.');
+            return;
+          }
+          data = imported;
+          saveData();
+          alert('Backup restored. The app will reload now.');
+          location.reload();
+        } catch (err) {
+          console.error(err);
+          alert('Failed to restore backup.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // INIT
+    function init() {
+      attemptAutoLogin();
+    }
+    init();
+  </script>
+</body>
+</html>
